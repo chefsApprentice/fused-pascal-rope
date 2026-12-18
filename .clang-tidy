@@ -1,0 +1,34 @@
+# Diagnostics for src/ (same families as the Redis-clone sibling), plus the
+# minimum identifier length so short variable names are reported by name.
+#
+# Two families are off because they flag CUDA's idiom rather than a defect:
+#   -bugprone-easily-swappable-parameters: kernel and launch signatures are
+#     sequences of same-typed pointers and ints (dim, rows, stride, position,
+#     eps); enforcing this would force wrapper structs onto the public API.
+#   -cppcoreguidelines-pro-bounds-pointer-arithmetic: device indexing is
+#     pointer arithmetic by construction (x + blockIdx.x * blockDim.x), and the
+#     CPU oracle in main.cpp mirrors the kernel's raw-pointer contract.
+Checks: >
+  bugprone-*,
+  performance-*,
+  readability-*,
+  modernize-*,
+  cppcoreguidelines-*,
+  clang-analyzer-*,
+  portability-*,
+  misc-*,
+  -bugprone-easily-swappable-parameters,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic
+
+CheckOptions:
+  readability-identifier-length.MinimumVariableNameLength: 3
+  readability-identifier-length.MinimumParameterNameLength: 3
+  readability-identifier-length.IgnoredVariableNames: '^(d|i|j|p)$'
+  readability-identifier-length.IgnoredParameterNames: '^(d|c)$'
+  misc-*
+
+CheckOptions:
+  readability-identifier-length.MinimumVariableNameLength: 3
+  readability-identifier-length.MinimumParameterNameLength: 3
+  readability-identifier-length.IgnoredVariableNames: '^(d|i|j|p)$'
+  readability-identifier-length.IgnoredParameterNames: '^(d|c)$'
