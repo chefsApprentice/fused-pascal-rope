@@ -9,11 +9,13 @@
 
 ## What this is
 
-Fused RMSNorm RoPE cuda kernel for Pascal architecture made as a learning project. Uses half split indexing, cos/sin table as kernel, ...
+Fused RMSNorm + RoPE CUDA kernel for Pascal (Titan Xp sm_61): half-split RoPE, host-side cos/sin table staged to `__shared__`, one warp per row, `__shfl_xor_sync` for both reduction and pair exchange, `float4` I/O. 14x over naive, within 3% of memcpy.
 
 RMSNorm scales a head vector down to unit RMS and applies a learned gain. RoPE then rotates it by an angle set by the token's position, which is how attention learns where a token sits in the sequence. Transformers run both on every query and key head, and here they are fused into a single kernel that reads each head once and writes it once.
 
-It is a learning project with 3 kernels that logically improve on eachother rather than a library. I use a TitanXp so I'm limited to Pascal architecture (compute capability 6.1) so no tensor cores and no TMA.
+Most fused RoPE kernels target Ampere or later and lean on `cp.async`, TMA or warp specialisation to overlap the load with the maths. None of that exists on sm_61, so this one gets its speed from three things instead: one warp owns a whole row, so the row never leaves registers; the row's sum and its rotation partners are both reached with `__shfl_xor_sync`, so there is no shared-memory reduction and no barrier; and `gain`, `cos` and `sin` are staged into shared memory once per block, which is worth 3.8x on its own (0.62 ms per call reading them from global against 0.16 ms staged, at 65 536 rows). That is roughly what a Pascal-era fused kernel can do and no more, which is why it lands within 3% of a plain memory copy.
+
+It is a learning project with 4 kernels that logically improve on each other rather than a library. I use a TitanXp so I'm limited to Pascal architecture (compute capability 6.1) so no tensor cores and no TMA.
 Implementation is "optimsed" as much as I could given the above constraints. 
 
 ## Performance Table
@@ -25,7 +27,11 @@ input+output only; `naive` and `unfused` move more than that.
 |---|---|---|---|---|---|
 | 8 192 | 4 MB | 0.340 ms | 0.371 ms | **0.0262 ms** | 0.0240 ms |
 | 65 536 | 34 MB | 2.514 ms | 2.865 ms | 0.1634 ms | 0.1639 ms |
-| 1 048 576 | 537 MB | — | — | 2.535 ms | 2.553 ms |
+| 1 048 576 | 537 MB | 35.247 ms | 42.536 ms | 2.503 ms | 2.518 ms |
+
+Fused is **14x faster than naive** at 537 MB, and **17x faster than unfused**
+(the same maths with a scratch buffer between the two stages) at the same size.
+It lands within 3% of a plain copy of the same data.
 
 I had issues when profiling this due to limitations on wsl, there is a 4% error margin.
 
