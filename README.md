@@ -35,6 +35,20 @@ It lands within 3% of a plain copy of the same data.
 
 I had issues when profiling this due to limitations on wsl, there is a 4% error margin.
 
+## Build and run
+
+```bash
+cmake -S . -B build -G Ninja     # once
+cmake --build build
+./build/fusedrope_demo                          # every variant vs the CPU oracle
+./build/fusedrope_demo naive unfused            # just these
+./build/fusedrope_demo fused persistent         # the fast pair
+ctest --test-dir build                          # unit and end-to-end tests
+```
+
+Requirements: CUDA 12.x (`nvcc` on `PATH`), CMake 3.18+, Ninja, a C++17 host
+compiler, and an NVIDIA GPU for the demo and tests.
+
 ## The variants
 
 The maths is the same for all, but I use 4 kernels, with unfused introducing a shared scratch and fused removing the number of moves done. There is a fourth, `persistent`, which does the same work as `fused` with a different launch lifetime, to test whether that matters.
@@ -78,20 +92,6 @@ tests/              variants_test.cpp end-to-end: every variant vs the CPU oracl
                     demo_test.cpp     end-to-end: the shipped binary's argv paths
 CMakeLists.txt      one library, `fusedrope_demo`, and `ctest` targets
 ```
-
-## Build and run
-
-```bash
-cmake -S . -B build -G Ninja     # once
-cmake --build build
-./build/fusedrope_demo                          # every variant vs the CPU oracle
-./build/fusedrope_demo naive unfused            # just these
-./build/fusedrope_demo fused persistent         # the fast pair
-ctest --test-dir build                          # unit and end-to-end tests
-```
-
-Requirements: CUDA 12.x (`nvcc` on `PATH`), CMake 3.18+, Ninja, a C++17 host
-compiler, and an NVIDIA GPU for the demo and tests.
 
 ## License
 
