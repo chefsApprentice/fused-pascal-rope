@@ -9,7 +9,7 @@
 
 ## What this is
 
-Fused RMSNorm + RoPE CUDA kernel for Pascal (sm_61, TITAN Xp): half-split RoPE with precomputed cos/sin tables, one warp per head row, warp-shuffle reduction and pair exchange, vectorised 16-byte I/O, plus a grid-strided persistent variant. 14x over naive and within 3% of memcpy.
+Fused RMSNorm + RoPE CUDA kernel for Pascal (sm_61, TITAN Xp): half-split RoPE with precomputed cos/sin tables, one warp per head row, warp-shuffle reduction and pair exchange, vectorised 16-byte I/O, plus a grid-strided persistent variant. 14x faster than a naive implementation and within 3% of memcpy.
 
 RMSNorm scales a head vector down to unit RMS and applies a learned gain. RoPE then rotates it by an angle set by the token's position, which is how attention learns where a token sits in the sequence. Transformers run both on every query and key head, and here they are fused into a single kernel that reads each head once and writes it once.
 
